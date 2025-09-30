@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF Text Extractor // NEON-SCI-FI</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- PDF.js library for client-side validation and rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        /* Custom styles for better UX */
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0d0c1d;
+            background-image: linear-gradient(160deg, #0d0c1d 0%, #1a1a3a 100%);
+            color: #e0e0e0;
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 5px #00f6ff, 0 0 10px #00f6ff, 0 0 10px #00f6ff, 0 0 10px #00f6ff;
+        }
+        
+        .neon-glow-magenta {
+             box-shadow: 0 0 5px #ff00ff, 0 0 10px #ff00ff, 0 0 20px #ff00ff;
+        }
+
+        .container-glow {
+            border: 1px solid #00f6ff;
+            box-shadow: 0 0 15px rgba(0, 246, 255, 0.4);
+            background-color: rgba(13, 12, 29, 0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        .input-glow:focus {
+            outline: none;
+            border-color: #ff00ff;
+            box-shadow: 0 0 10px #ff00ff;
+        }
+
+        /* Custom file input button style */
+        .file-input-button {
+            cursor: pointer;
+        }
+        .file-input-button:hover .cloud-icon {
+            animation: cloud-bounce 0.8s infinite alternate;
+        }
+        @keyframes cloud-bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-4px); }
+        }
+        /* Fade-in animation for results */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Toast notification */
+        #toast {
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        /* Page Preview Styles */
+        .page-preview {
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            padding: 4px;
+            border-radius: 8px;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        .page-preview:hover {
+            border-color: #ff00ff;
+        }
+        .page-preview.selected {
+            border-color: #00f6ff;
+            box-shadow: 0 0 8px rgba(0, 246, 255, 0.5);
+            transform: scale(1.05);
+        }
+        .page-preview canvas {
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+        .page-number {
+            text-align: center;
+            margin-top: 4px;
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-3xl mx-auto">
+        <div class="container-glow rounded-2xl p-6 sm:p-8">
+            <div class="text-center mb-8">
+                 <div class="inline-block bg-cyan-900 p-3 rounded-full border border-cyan-500 neon-glow-magenta">
+                    <svg class="w-8 h-8 text-cyan-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C6.095 4.01 5.25 4.973 5.25 6.108V18.75c0 1.283.723 2.373 1.77 2.859m-2.26-17.42a6.75 6.75 0 00-2.26 14.212 6.75 6.75 0 003.498-1.608l1.123-.748m-3.498 2.358L6.75 19.5m6.352-3.812a.75.75 0 00-.75-.75H9.75a.75.75 0 00-.75.75v3.75c0 .414.336.75.75.75h3.75a.75.75 0 00.75-.75V15.688z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-bold text-cyan-300 mt-4 tracking-widest">AI PDF EXTRACTOR</h1>
+                <p class="text-magenta-400 mt-2 text-sm uppercase tracking-wider">Gemini Protocol Engaged</p>
+            </div>
+            
+             <!-- API Key Input -->
+            <div class="mb-6">
+                <label for="api-key" class="block text-cyan-400 text-sm font-bold mb-2 uppercase tracking-wider">API KEY (Optional)</label>
+                <div class="relative">
+                    <input type="text" id="api-key" name="gemini-api-key" autocomplete="on" placeholder="Paste your Gemini API key here" class="input-glow w-full bg-gray-900 border border-magenta-500 rounded-lg py-2 px-3 text-gray-200 transition-all duration-300">
+                    <button id="toggle-api-key" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-cyan-300">
+                        <i class="fas fa-eye-slash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- File Upload Section -->
+            <div class="border-2 border-dashed border-cyan-500 rounded-xl p-8 text-center bg-black bg-opacity-20 transition-colors hover:border-magenta-500 hover:bg-opacity-30" id="drop-zone">
+                <input type="file" id="pdf-file" accept=".pdf" class="hidden">
+                <label for="pdf-file" class="file-input-button">
+                    <i class="fas fa-cloud-upload-alt text-5xl text-cyan-400 cloud-icon"></i>
+                    <p class="mt-4 font-semibold text-gray-300">DRAG & DROP PDF // OR CLICK TO BROWSE</p>
+                    <p class="text-sm text-gray-500 mt-1 uppercase" id="file-name">No file selected</p>
+                </label>
+            </div>
+            
+            <div class="mt-6 flex justify-center">
+                 <button id="preview-btn" class="w-full sm:w-auto bg-cyan-500 text-black font-bold uppercase tracking-widest py-3 px-8 rounded-lg neon-glow hover:bg-cyan-400 focus:outline-none transition-all transform hover:scale-105 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:scale-100 disabled:shadow-none" disabled>
+                    <span id="btn-text">Preview Pages</span>
+                    <span id="loader" class="hidden">
+                        <i class="fas fa-spinner fa-spin mr-2"></i>Processing...
+                    </span>
+                 </button>
+            </div>
+        </div>
+
+        <!-- Page Preview Section -->
+        <div id="page-selection-container" class="mt-8 container-glow rounded-2xl p-6 sm:p-8 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-cyan-300 uppercase tracking-wider">Select Pages to Extract</h2>
+                <button id="select-all-btn" class="text-sm text-cyan-400 hover:text-white transition-colors border border-cyan-400 rounded-md px-2 py-1">Select All</button>
+            </div>
+            <div id="page-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-96 overflow-y-auto">
+                <!-- Page previews will be inserted here by JavaScript -->
+            </div>
+            <div class="mt-6 flex justify-center">
+                <button id="extract-selected-btn" class="w-full sm:w-auto bg-magenta-500 text-white font-bold uppercase tracking-widest py-3 px-8 rounded-lg neon-glow-magenta hover:bg-magenta-400 focus:outline-none transition-all transform hover:scale-105 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:shadow-none" disabled>
+                    <span id="extract-selected-btn-text">Extract from Selected</span>
+                    <span id="loader-selected" class="hidden">
+                        <i class="fas fa-spinner fa-spin mr-2"></i>Extracting...
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-container" class="mt-8 container-glow rounded-2xl p-6 sm:p-8 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-cyan-300 uppercase tracking-wider">Extracted Data</h2>
+                <button id="copy-btn" class="flex items-center gap-2 text-sm bg-magenta-500 hover:bg-magenta-400 text-white font-semibold py-2 px-4 rounded-lg neon-glow-magenta transition-colors">
+                    <i class="far fa-copy"></i>
+                    <span>Copy</span>
+                </button>
+            </div>
+            <div class="prose max-w-none bg-black bg-opacity-30 border border-cyan-800 rounded-lg p-4 h-96 overflow-y-auto">
+                <pre id="text-content" class="whitespace-pre-wrap break-words text-gray-300"></pre>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-cyan-500 text-black py-2 px-5 rounded-lg neon-glow opacity-0 translate-y-3">
+        <i class="fas fa-check-circle mr-2"></i> Copied to clipboard!
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof pdfjsLib !== 'undefined') {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js`;
+            }
+
+            const pdfFileInput = document.getElementById('pdf-file');
+            const previewBtn = document.getElementById('preview-btn');
+            const fileNameDisplay = document.getElementById('file-name');
+            const textContentContainer = document.getElementById('text-content');
+            const resultsContainer = document.getElementById('results-container');
+            const copyBtn = document.getElementById('copy-btn');
+            const toast = document.getElementById('toast');
+            const dropZone = document.getElementById('drop-zone');
+            const loader = document.getElementById('loader');
+            const btnText = document.getElementById('btn-text');
+            const apiKeyInput = document.getElementById('api-key');
+            const toggleApiKeyBtn = document.getElementById('toggle-api-key');
+            
+            const pageSelectionContainer = document.getElementById('page-selection-container');
+            const pagePreviewGrid = document.getElementById('page-preview-grid');
+            const extractSelectedBtn = document.getElementById('extract-selected-btn');
+            const loaderSelected = document.getElementById('loader-selected');
+            const selectAllBtn = document.getElementById('select-all-btn');
+
+            let selectedFile = null;
+            let selectedPages = new Set();
+
+            toggleApiKeyBtn.addEventListener('click', () => {
+                const icon = toggleApiKeyBtn.querySelector('i');
+                if (apiKeyInput.type === 'password') {
+                    apiKeyInput.type = 'text';
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                } else {
+                    apiKeyInput.type = 'password';
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
+            });
+
+            const handleFileSelect = (file) => {
+                if (file && file.type === "application/pdf") {
+                    selectedFile = file;
+                    fileNameDisplay.textContent = file.name;
+                    fileNameDisplay.classList.remove('text-gray-500', 'text-red-500');
+                    fileNameDisplay.classList.add('text-green-400');
+                    previewBtn.disabled = false;
+                    // Reset UI for new file
+                    pageSelectionContainer.classList.add('hidden');
+                    resultsContainer.classList.add('hidden');
+                    pagePreviewGrid.innerHTML = '';
+                    selectedPages.clear();
+                    extractSelectedBtn.disabled = true;
+                    selectAllBtn.textContent = 'Select All';
+                } else {
+                    fileNameDisplay.textContent = 'INVALID FILE TYPE: MUST BE PDF';
+                    fileNameDisplay.classList.remove('text-green-400');
+                    fileNameDisplay.classList.add('text-red-500');
+                    previewBtn.disabled = true;
+                    selectedFile = null;
+                }
+            };
+
+            pdfFileInput.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-magenta-500'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-magenta-500'));
+            dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('border-magenta-500'); handleFileSelect(e.dataTransfer.files[0]); });
+
+            previewBtn.addEventListener('click', async () => {
+                if (!selectedFile) {
+                    showToast('Please select a PDF file first.', true);
+                    return;
+                }
+                loader.classList.remove('hidden');
+                btnText.classList.add('hidden');
+                previewBtn.disabled = true;
+
+                try {
+                    const arrayBuffer = await selectedFile.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                    if (pdf.numPages === 0) throw new Error("The selected PDF has no pages or is corrupted.");
+
+                    pageSelectionContainer.classList.remove('hidden');
+                    pageSelectionContainer.classList.add('fade-in');
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const viewport = page.getViewport({ scale: 0.5 });
+                        
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.height = viewport.height;
+                        canvas.width = viewport.width;
+                        
+                        const renderContext = { canvasContext: context, viewport: viewport };
+                        await page.render(renderContext).promise;
+
+                        const pageDiv = document.createElement('div');
+                        pageDiv.className = 'page-preview';
+                        pageDiv.dataset.pageNum = i;
+                        
+                        const pageNumP = document.createElement('p');
+                        pageNumP.className = 'page-number';
+                        pageNumP.textContent = `Page ${i}`;
+                        
+                        pageDiv.appendChild(canvas);
+                        pageDiv.appendChild(pageNumP);
+                        pagePreviewGrid.appendChild(pageDiv);
+
+                        pageDiv.addEventListener('click', () => {
+                            pageDiv.classList.toggle('selected');
+                            const pageNum = parseInt(pageDiv.dataset.pageNum);
+                            if (selectedPages.has(pageNum)) {
+                                selectedPages.delete(pageNum);
+                            } else {
+                                selectedPages.add(pageNum);
+                            }
+                            extractSelectedBtn.disabled = selectedPages.size === 0;
+
+                            const allPagesCount = pagePreviewGrid.children.length;
+                            if (selectedPages.size === allPagesCount && allPagesCount > 0) {
+                                selectAllBtn.textContent = 'Deselect All';
+                            } else {
+                                selectAllBtn.textContent = 'Select All';
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.error('PDF Processing Error:', error);
+                    let userMessage = 'Could not process the PDF. It may be corrupted or password-protected.';
+                    if (error && error.message && error.message.includes('Invalid PDF structure')) {
+                        userMessage = 'Invalid PDF structure. The file may be corrupted or not a valid PDF.';
+                    } else if (error && error.message) {
+                        userMessage = error.message;
+                    }
+                    showToast(userMessage, true);
+                } finally {
+                    loader.classList.add('hidden');
+                    btnText.classList.remove('hidden');
+                    previewBtn.disabled = false;
+                }
+            });
+
+            selectAllBtn.addEventListener('click', () => {
+                const allPageDivs = pagePreviewGrid.querySelectorAll('.page-preview');
+                const isAllSelected = selectedPages.size === allPageDivs.length;
+
+                if (isAllSelected) {
+                    // Deselect all
+                    allPageDivs.forEach(pageDiv => {
+                        pageDiv.classList.remove('selected');
+                    });
+                    selectedPages.clear();
+                    selectAllBtn.textContent = 'Select All';
+                    extractSelectedBtn.disabled = true;
+                } else {
+                    // Select all
+                    allPageDivs.forEach(pageDiv => {
+                        const pageNum = parseInt(pageDiv.dataset.pageNum);
+                        if (!selectedPages.has(pageNum)) {
+                            pageDiv.classList.add('selected');
+                            selectedPages.add(pageNum);
+                        }
+                    });
+                    selectAllBtn.textContent = 'Deselect All';
+                    extractSelectedBtn.disabled = selectedPages.size === 0;
+                }
+            });
+
+            extractSelectedBtn.addEventListener('click', async () => {
+                if (selectedPages.size === 0) {
+                    showToast('Please select at least one page.', true);
+                    return;
+                }
+                loaderSelected.classList.remove('hidden');
+                extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.add('hidden');
+                extractSelectedBtn.disabled = true;
+                
+                try {
+                    const parts = [
+                        { text: "You are an expert text extractor. For each of the following images (which are pages from a document), extract all text content. Combine the text from all pages into a single response, maintaining the order of the pages. Preserve paragraph breaks as best as possible. Do not summarize, interpret, or add any text that is not present in the original pages." },
+                    ];
+                    
+                    const sortedPages = Array.from(selectedPages).sort((a,b) => a - b);
+                    
+                    for (const pageNum of sortedPages) {
+                         const pageDiv = pagePreviewGrid.querySelector(`[data-page-num='${pageNum}']`);
+                         const canvas = pageDiv.querySelector('canvas');
+                         const base64Data = canvas.toDataURL('image/jpeg').split(',')[1];
+                         parts.push({
+                            inlineData: {
+                                mimeType: "image/jpeg",
+                                data: base64Data
+                            }
+                         });
+                    }
+                    
+                    await callGeminiAPI(parts);
+
+                } catch (error) {
+                    console.error('Error preparing data for API:', error);
+                    showToast('Failed to prepare selected pages for extraction.', true);
+                } finally {
+                    loaderSelected.classList.add('hidden');
+                    extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.remove('hidden');
+                    extractSelectedBtn.disabled = false;
+                }
+            });
+
+
+            async function callGeminiAPI(parts) {
+                const userApiKey = apiKeyInput.value.trim();
+                const apiKey = userApiKey || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                const payload = { contents: [{ parts }] };
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 401) throw new Error("API Error 401: Unauthorized. The API key is missing, invalid, or misconfigured.");
+                        let errorText = await response.text();
+                        try {
+                           const errorJson = JSON.parse(errorText);
+                           throw new Error(`API Error ${response.status}: ${errorJson.error?.message || errorText}`);
+                        } catch (e) {
+                           throw new Error(`API Error ${response.status}: ${errorText}`);
+                        }
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate?.finishReason === 'SAFETY') throw new Error("Content blocked due to safety settings.");
+                    const extractedText = candidate?.content?.parts?.[0]?.text;
+
+                    if (extractedText) {
+                        textContentContainer.textContent = extractedText;
+                    } else {
+                        console.warn("Unexpected API response:", result);
+                        throw new Error("AI could not extract text. PDF may be image-based or protected.");
+                    }
+                    
+                    resultsContainer.classList.remove('hidden');
+                    resultsContainer.classList.add('fade-in');
+                    resultsContainer.scrollIntoView({ behavior: 'smooth' });
+
+                } catch (error) {
+                    console.error('Error calling Gemini API:', error);
+                    textContentContainer.textContent = `// ERROR //\n${error.message}`;
+                    resultsContainer.classList.remove('hidden');
+                }
+            }
+            
+            copyBtn.addEventListener('click', () => {
+                const textToCopy = textContentContainer.textContent;
+                const tempTextArea = document.createElement('textarea');
+                tempTextArea.value = textToCopy;
+                document.body.appendChild(tempTextArea);
+                tempTextArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast("Copied to clipboard!");
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                    showToast("Failed to copy text.", true);
+                }
+                document.body.removeChild(tempTextArea);
+            });
+
+            function showToast(message, isError = false) {
+                toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'} mr-2"></i> ${message}`;
+                toast.className = `fixed bottom-5 right-5 text-black py-2 px-5 rounded-lg opacity-0 translate-y-3 ${isError ? 'bg-red-500 neon-glow-magenta' : 'bg-cyan-500 neon-glow'}`;
+                
+                requestAnimationFrame(() => {
+                    toast.classList.remove('opacity-0', 'translate-y-3');
+                    toast.classList.add('opacity-100', 'translate-y-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-3');
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
+
