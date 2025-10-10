@@ -227,7 +227,7 @@
             const updateExtractButton = () => {
                 const count = selectedPages.size;
                 pageCountDisplay.textContent = count;
-                extractSelectedBtn.disabled = count <1 || isProcessing;
+                extractSelectedBtn.disabled = count ===0 || isProcessing;
             };
 
             const handleFileSelect = (file) => {
@@ -538,4 +538,5 @@
     </script>
 </body>
 </html>
+
 
