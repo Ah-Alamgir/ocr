@@ -1,88 +1,72 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="light" lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI PDF Text Extractor // NEON-SCI-FI</title>
+    <title>AI PDF Text Extractor // Modern Clean</title>
     <!-- Tailwind CSS for styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Material Symbols Outlined for icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+    <!-- Google Fonts for Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- PDF.js library for client-side validation and rendering -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script>
+        // Custom Tailwind Configuration
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#1173d4",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
     <style>
-        /* Custom styles for better UX */
+        /* Material Symbols configuration for better icon appearance */
+        .material-symbols-outlined {
+            font-variation-settings:
+                'FILL' 0,
+                'wght' 500,
+                'GRAD' 0,
+                'opsz' 24;
+        }
+        /* Custom styles for component look and feel */
         body {
-            font-family: 'Orbitron', sans-serif;
-            background-color: #0d0c1d;
-            background-image: linear-gradient(160deg, #0d0c1d 0%, #1a1a3a 100%);
-            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
         }
 
-        .neon-glow {
-            box-shadow: 0 0 5px #00f6ff, 0 0 10px #00f6ff, 0 0 10px #00f6ff, 0 0 10px #00f6ff;
-        }
-        
-        .neon-glow-magenta {
-             box-shadow: 0 0 5px #ff00ff, 0 0 10px #ff00ff, 0 0 20px #ff00ff;
-        }
-
-        .container-glow {
-            border: 1px solid #00f6ff;
-            box-shadow: 0 0 15px rgba(0, 246, 255, 0.4);
-            background-color: rgba(13, 12, 29, 0.6);
-            backdrop-filter: blur(5px);
-        }
-
-        .input-glow:focus {
-            outline: none;
-            border-color: #ff00ff;
-            box-shadow: 0 0 10px #ff00ff;
-        }
-
-        /* Custom file input button style */
-        .file-input-button {
-            cursor: pointer;
-        }
-        .file-input-button:hover .cloud-icon {
-            animation: cloud-bounce 0.8s infinite alternate;
-        }
-        @keyframes cloud-bounce {
-            from { transform: translateY(0); }
-            to { transform: translateY(-4px); }
-        }
-        /* Fade-in animation for results */
-        .fade-in {
-            animation: fadeIn 0.5s ease-in-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        /* Toast notification */
-        #toast {
-            transition: opacity 0.3s, transform 0.3s;
-        }
-        /* Page Preview Styles */
+        /* Page Preview Styles for a clean look */
         .page-preview {
-            border: 2px solid transparent;
+            border: 1px solid #e0e0e0;
+            background-color: white;
             cursor: pointer;
             transition: all 0.2s ease-in-out;
             padding: 4px;
             border-radius: 8px;
-            background-color: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         }
         .page-preview:hover {
-            border-color: #ff00ff;
+            border-color: #1173d4;
         }
         .page-preview.selected {
-            border-color: #00f6ff;
-            box-shadow: 0 0 8px rgba(0, 246, 255, 0.5);
-            transform: scale(1.05);
+            border-color: #1173d4;
+            box-shadow: 0 0 0 3px rgba(17, 115, 212, 0.5); /* Primary color ring */
+            transform: scale(1.02);
         }
         .page-preview canvas {
             width: 100%;
@@ -93,104 +77,112 @@
             text-align: center;
             margin-top: 4px;
             font-size: 0.8rem;
-            color: #9ca3af;
+            color: #6b7280;
+        }
+        /* Fade-in animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
-<body class="flex items-center justify-center min-h-screen p-4">
+<body class="bg-background-light font-display flex items-center justify-center min-h-screen p-4">
 
     <div class="w-full max-w-3xl mx-auto">
-        <div class="container-glow rounded-2xl p-6 sm:p-8">
+        <div class="bg-white shadow-xl rounded-xl p-6 sm:p-8 border border-gray-200">
             <div class="text-center mb-8">
-                 <div class="inline-block bg-cyan-900 p-3 rounded-full border border-cyan-500 neon-glow-magenta">
-                    <svg class="w-8 h-8 text-cyan-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C6.095 4.01 5.25 4.973 5.25 6.108V18.75c0 1.283.723 2.373 1.77 2.859m-2.26-17.42a6.75 6.75 0 00-2.26 14.212 6.75 6.75 0 003.498-1.608l1.123-.748m-3.498 2.358L6.75 19.5m6.352-3.812a.75.75 0 00-.75-.75H9.75a.75.75 0 00-.75.75v3.75c0 .414.336.75.75.75h3.75a.75.75 0 00.75-.75V15.688z" />
-                    </svg>
-                </div>
-                <h1 class="text-3xl sm:text-4xl font-bold text-cyan-300 mt-4 tracking-widest">AI PDF EXTRACTOR</h1>
-                <p class="text-magenta-400 mt-2 text-sm uppercase tracking-wider">Gemini Protocol Engaged</p>
+                <span class="material-symbols-outlined text-5xl text-primary">description</span>
+                <h1 class="text-3xl sm:text-4xl font-black text-gray-900 mt-4 tracking-tight">DOCUMENT TEXT EXTRACTOR</h1>
+                <p class="text-gray-500 mt-2 text-md">Leverage Gemini's vision capabilities for accurate OCR.</p>
             </div>
-            
-             <!-- API Key Input -->
+
+            <!-- API Key Input -->
             <div class="mb-6">
-                <label for="api-key" class="block text-cyan-400 text-sm font-bold mb-2 uppercase tracking-wider">API KEY (Optional)</label>
+                <label for="api-key" class="block text-gray-700 text-sm font-semibold mb-2">Gemini API Key (Optional)</label>
                 <div class="relative">
-                    <input type="password" id="api-key" name="gemini-api-key" autocomplete="on" placeholder="Paste your Gemini API key here" class="input-glow w-full bg-gray-900 border border-magenta-500 rounded-lg py-2 px-3 text-gray-200 transition-all duration-300">
-                    <button id="toggle-api-key" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-cyan-300">
-                        <i class="fas fa-eye"></i>
+                    <input type="password" id="api-key" name="gemini-api-key" autocomplete="on" placeholder="Paste your Gemini API key here" class="w-full bg-gray-50 border border-gray-300 rounded-lg py-2.5 px-3 text-gray-800 focus:ring-primary focus:border-primary transition-all duration-200">
+                    <button id="toggle-api-key" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-primary">
+                        <span class="material-symbols-outlined">visibility</span>
                     </button>
                 </div>
             </div>
 
             <!-- File Upload Section -->
-            <div class="border-2 border-dashed border-cyan-500 rounded-xl p-8 text-center bg-black bg-opacity-20 transition-colors hover:border-magenta-500 hover:bg-opacity-30" id="drop-zone">
+            <div class="rounded-xl border-2 border-dashed border-gray-300 p-8 text-center bg-gray-50 transition-colors hover:border-primary" id="drop-zone">
                 <input type="file" id="pdf-file" accept=".pdf" class="hidden">
-                <label for="pdf-file" class="file-input-button">
-                    <i class="fas fa-cloud-upload-alt text-5xl text-cyan-400 cloud-icon"></i>
-                    <p class="mt-4 font-semibold text-gray-300">DRAG & DROP PDF // OR CLICK TO BROWSE</p>
-                    <p class="text-sm text-gray-500 mt-1 uppercase" id="file-name">No file selected</p>
+                <label for="pdf-file" class="cursor-pointer block">
+                    <span class="material-symbols-outlined text-5xl text-gray-400">cloud_upload</span>
+                    <p class="mt-4 font-bold text-gray-800">Drag & Drop PDF // Or Click to Browse</p>
+                    <p class="text-sm text-gray-500 mt-1" id="file-name">No file selected</p>
                 </label>
             </div>
-            
+
             <div class="mt-6 flex justify-center">
-                 <button id="preview-btn" class="w-full sm:w-auto bg-cyan-500 text-black font-bold uppercase tracking-widest py-3 px-8 rounded-lg neon-glow hover:bg-cyan-400 focus:outline-none transition-all transform hover:scale-105 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:scale-100 disabled:shadow-none" disabled>
+                <button id="preview-btn" class="w-full sm:w-auto bg-primary text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-blue-600 focus:outline-none transition-all transform hover:scale-[1.02] disabled:bg-gray-400 disabled:cursor-not-allowed disabled:scale-100 disabled:shadow-none" disabled>
                     <span id="btn-text">Preview Pages</span>
-                    <span id="loader" class="hidden">
-                        <i class="fas fa-spinner fa-spin mr-2"></i>Processing...
+                    <span id="loader" class="hidden flex items-center justify-center">
+                        <span class="material-symbols-outlined animate-spin mr-2 text-lg">rotate_right</span>
+                        Processing...
                     </span>
-                 </button>
+                </button>
             </div>
         </div>
 
         <!-- Page Preview Section -->
-        <div id="page-selection-container" class="mt-8 container-glow rounded-2xl p-6 sm:p-8 hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-2xl font-bold text-cyan-300 uppercase tracking-wider">Select Pages to Extract</h2>
-                <button id="select-all-btn" class="text-sm text-cyan-400 hover:text-white transition-colors border border-cyan-400 rounded-md px-2 py-1">Select All</button>
+        <div id="page-selection-container" class="mt-8 bg-white shadow-xl rounded-xl p-6 sm:p-8 border border-gray-200 hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b border-gray-200 pb-3">
+                <h2 class="text-xl font-bold text-gray-800">Select Pages to Extract</h2>
+                <button id="select-all-btn" class="text-sm text-primary hover:text-blue-700 transition-colors mt-2 sm:mt-0 px-3 py-1 border border-primary rounded-lg hover:bg-blue-50">Select All</button>
             </div>
-            <div id="page-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-96 overflow-y-auto">
+            <div id="page-preview-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-96 overflow-y-auto p-2">
                 <!-- Page previews will be inserted here by JavaScript -->
             </div>
             <div class="mt-6 flex justify-center">
-                <button id="extract-selected-btn" class="w-full sm:w-auto bg-magenta-500 text-white font-bold uppercase tracking-widest py-3 px-8 rounded-lg neon-glow-magenta hover:bg-magenta-400 focus:outline-none transition-all transform hover:scale-105 disabled:bg-gray-600 disabled:cursor-not-allowed disabled:shadow-none" disabled>
-                    <span id="extract-selected-btn-text">Extract from Selected</span>
-                    <span id="loader-selected" class="hidden">
-                        <i class="fas fa-spinner fa-spin mr-2"></i>Extracting...
+                <button id="extract-selected-btn" class="w-full sm:w-auto bg-primary text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-blue-600 focus:outline-none transition-all transform hover:scale-[1.02] disabled:bg-gray-400 disabled:cursor-not-allowed disabled:shadow-none" disabled>
+                    <span id="extract-selected-btn-text">Extract from Selected (<span id="page-count">0</span> pages)</span>
+                    <span id="loader-selected" class="hidden flex items-center justify-center">
+                        <span class="material-symbols-outlined animate-spin mr-2 text-lg">rotate_right</span>
+                        Extracting...
                     </span>
                 </button>
             </div>
         </div>
 
         <!-- Results Section -->
-        <div id="results-container" class="mt-8 container-glow rounded-2xl p-6 sm:p-8 hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-2xl font-bold text-cyan-300 uppercase tracking-wider">Extracted Data</h2>
+        <div id="results-container" class="mt-8 bg-white shadow-xl rounded-xl p-6 sm:p-8 border border-gray-200 hidden">
+            <div class="flex justify-between items-center mb-4 border-b border-gray-200 pb-3">
+                <h2 class="text-xl font-bold text-gray-800">Extracted Data</h2>
                 <div class="flex gap-2">
-                    <button id="copy-btn" class="flex items-center gap-2 text-sm bg-magenta-500 hover:bg-magenta-400 text-white font-semibold py-2 px-4 rounded-lg neon-glow-magenta transition-colors">
-                        <i class="far fa-copy"></i>
+                    <button id="copy-btn" class="flex items-center gap-2 text-sm bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-lg transition-colors">
+                        <span class="material-symbols-outlined text-base">content_copy</span>
                         <span>Copy</span>
                     </button>
-                    <button id="download-btn" class="flex items-center gap-2 text-sm bg-cyan-500 hover:bg-cyan-400 text-black font-semibold py-2 px-4 rounded-lg neon-glow transition-colors">
-                        <i class="fas fa-download"></i>
+                    <button id="download-btn" class="flex items-center gap-2 text-sm bg-primary hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                        <span class="material-symbols-outlined text-base">download</span>
                         <span>Download .txt</span>
                     </button>
                 </div>
             </div>
-            <div class="prose max-w-none bg-black bg-opacity-30 border border-cyan-800 rounded-lg p-4 h-96 overflow-y-auto">
-                <!-- We will render a structured HTML result with page headings so each page is clearly separated and ordered -->
-                <div id="structured-results" class="text-gray-300 whitespace-pre-wrap"></div>
+            <div class="bg-gray-100 border border-gray-300 rounded-lg p-4 h-96 overflow-y-auto">
+                <div id="structured-results" class="text-gray-700 whitespace-pre-wrap text-sm">
+                    <p class="text-gray-500 italic">Extracted text will appear here after processing.</p>
+                </div>
             </div>
         </div>
     </div>
-    
+
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-cyan-500 text-black py-2 px-5 rounded-lg neon-glow opacity-0 translate-y-3">
-        <i class="fas fa-check-circle mr-2"></i> Copied to clipboard!
+    <div id="toast" class="fixed bottom-5 right-5 bg-primary text-white py-2 px-5 rounded-lg shadow-lg opacity-0 translate-y-3">
+        <span class="material-symbols-outlined mr-2 text-base">check_circle</span> Copied to clipboard!
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof pdfjsLib !== 'undefined') {
+                // Ensure PDF.js worker is correctly set
                 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js`;
             }
 
@@ -213,40 +205,51 @@
             const extractSelectedBtn = document.getElementById('extract-selected-btn');
             const loaderSelected = document.getElementById('loader-selected');
             const selectAllBtn = document.getElementById('select-all-btn');
+            const pageCountDisplay = document.getElementById('page-count');
 
             let selectedFile = null;
             let selectedPages = new Set();
+            let isProcessing = false;
+
+            // --- UI/UX Helpers ---
 
             toggleApiKeyBtn.addEventListener('click', () => {
-                const icon = toggleApiKeyBtn.querySelector('i');
+                const icon = toggleApiKeyBtn.querySelector('.material-symbols-outlined');
                 if (apiKeyInput.type === 'password') {
                     apiKeyInput.type = 'text';
-                    icon.classList.remove('fa-eye');
-                    icon.classList.add('fa-eye-slash');
+                    icon.textContent = 'visibility_off';
                 } else {
                     apiKeyInput.type = 'password';
-                    icon.classList.remove('fa-eye-slash');
-                    icon.classList.add('fa-eye');
+                    icon.textContent = 'visibility';
                 }
             });
 
+            const updateExtractButton = () => {
+                const count = selectedPages.size;
+                pageCountDisplay.textContent = count;
+                extractSelectedBtn.disabled = count === 0 || isProcessing;
+            };
+
             const handleFileSelect = (file) => {
+                if (isProcessing) return; 
+
                 if (file && file.type === "application/pdf") {
                     selectedFile = file;
                     fileNameDisplay.textContent = file.name;
                     fileNameDisplay.classList.remove('text-gray-500', 'text-red-500');
-                    fileNameDisplay.classList.add('text-green-400');
+                    fileNameDisplay.classList.add('text-primary');
                     previewBtn.disabled = false;
+                    
                     // Reset UI for new file
                     pageSelectionContainer.classList.add('hidden');
                     resultsContainer.classList.add('hidden');
                     pagePreviewGrid.innerHTML = '';
                     selectedPages.clear();
-                    extractSelectedBtn.disabled = true;
+                    updateExtractButton();
                     selectAllBtn.textContent = 'Select All';
                 } else {
-                    fileNameDisplay.textContent = 'INVALID FILE TYPE: MUST BE PDF';
-                    fileNameDisplay.classList.remove('text-green-400');
+                    fileNameDisplay.textContent = 'INVALID FILE TYPE: Must be PDF';
+                    fileNameDisplay.classList.remove('text-primary');
                     fileNameDisplay.classList.add('text-red-500');
                     previewBtn.disabled = true;
                     selectedFile = null;
@@ -254,15 +257,18 @@
             };
 
             pdfFileInput.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
-            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-magenta-500'); });
-            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-magenta-500'));
-            dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('border-magenta-500'); handleFileSelect(e.dataTransfer.files[0]); });
+            
+            // Drag and Drop listeners
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-primary', 'bg-blue-50'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-primary', 'bg-blue-50'));
+            dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('border-primary', 'bg-blue-50'); handleFileSelect(e.dataTransfer.files[0]); });
+
+            // --- PDF.js Processing (Preview) ---
 
             previewBtn.addEventListener('click', async () => {
-                if (!selectedFile) {
-                    showToast('Please select a PDF file first.', true);
-                    return;
-                }
+                if (!selectedFile) return;
+                
+                isProcessing = true;
                 loader.classList.remove('hidden');
                 btnText.classList.add('hidden');
                 previewBtn.disabled = true;
@@ -272,6 +278,7 @@
                     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                     if (pdf.numPages === 0) throw new Error("The selected PDF has no pages or is corrupted.");
 
+                    pagePreviewGrid.innerHTML = ''; // Clear existing previews
                     pageSelectionContainer.classList.remove('hidden');
                     pageSelectionContainer.classList.add('fade-in');
 
@@ -307,7 +314,7 @@
                             } else {
                                 selectedPages.add(pageNum);
                             }
-                            extractSelectedBtn.disabled = selectedPages.size === 0;
+                            updateExtractButton();
 
                             const allPagesCount = pagePreviewGrid.children.length;
                             if (selectedPages.size === allPagesCount && allPagesCount > 0) {
@@ -320,18 +327,16 @@
                 } catch (error) {
                     console.error('PDF Processing Error:', error);
                     let userMessage = 'Could not process the PDF. It may be corrupted or password-protected.';
-                    if (error && error.message && error.message.includes('Invalid PDF structure')) {
-                        userMessage = 'Invalid PDF structure. The file may be corrupted or not a valid PDF.';
-                    } else if (error && error.message) {
-                        userMessage = error.message;
-                    }
                     showToast(userMessage, true);
                 } finally {
+                    isProcessing = false;
                     loader.classList.add('hidden');
                     btnText.classList.remove('hidden');
-                    previewBtn.disabled = false;
+                    previewBtn.disabled = selectedFile === null;
                 }
             });
+
+            // --- Page Selection Controls ---
 
             selectAllBtn.addEventListener('click', () => {
                 const allPageDivs = pagePreviewGrid.querySelectorAll('.page-preview');
@@ -339,12 +344,9 @@
 
                 if (isAllSelected) {
                     // Deselect all
-                    allPageDivs.forEach(pageDiv => {
-                        pageDiv.classList.remove('selected');
-                    });
+                    allPageDivs.forEach(pageDiv => pageDiv.classList.remove('selected'));
                     selectedPages.clear();
                     selectAllBtn.textContent = 'Select All';
-                    extractSelectedBtn.disabled = true;
                 } else {
                     // Select all
                     allPageDivs.forEach(pageDiv => {
@@ -355,24 +357,20 @@
                         }
                     });
                     selectAllBtn.textContent = 'Deselect All';
-                    extractSelectedBtn.disabled = selectedPages.size === 0;
                 }
+                updateExtractButton();
             });
 
-            /*
-             * NEW: Per-page OCR flow
-             * - Instead of sending all images as a single payload (which loses page boundaries), we call the OCR endpoint per selected page.
-             * - We then assemble the final structured result with a numeric heading for each page and a clear separator.
-             */
+            // --- LLM Interaction (Extraction) ---
+
             extractSelectedBtn.addEventListener('click', async () => {
-                if (selectedPages.size === 0) {
-                    showToast('Please select at least one page.', true);
-                    return;
-                }
+                if (selectedPages.size === 0 || isProcessing) return;
+
+                isProcessing = true;
                 loaderSelected.classList.remove('hidden');
                 extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.add('hidden');
                 extractSelectedBtn.disabled = true;
-                structuredResults.innerHTML = '';
+                structuredResults.innerHTML = '<p class="text-gray-500 italic">Processing pages...</p>';
 
                 try {
                     const sortedPages = Array.from(selectedPages).sort((a,b) => a - b);
@@ -381,24 +379,27 @@
                     for (const pageNum of sortedPages) {
                         const pageDiv = pagePreviewGrid.querySelector(`[data-page-num='${pageNum}']`);
                         const canvas = pageDiv.querySelector('canvas');
-                        const base64Data = canvas.toDataURL('image/jpeg').split(',')[1];
+                        // Use toDataURL with 'image/jpeg' to reduce data size for the API call
+                        const base64Data = canvas.toDataURL('image/jpeg', 0.9).split(',')[1]; 
+                        
+                        // Update progress feedback in the results area
+                        structuredResults.innerHTML = `<p class="text-gray-500 italic">Processing page ${pageNum} of ${sortedPages[sortedPages.length - 1]}...</p>`;
 
-                        // Call the OCR/LLM for this single page and get text back
                         const pageText = await callGeminiForSingleImage(base64Data, pageNum);
 
-                        // Keep result even if empty to preserve ordering
                         pageResults.push({ page: pageNum, text: pageText || '' });
 
-                        // small delay-friendly yield so UI doesn't lock up on some browsers
+                        // Small delay to prevent UI lockup and provide visual progress
                         await new Promise(r => setTimeout(r, 150));
                     }
 
-                    // Build structured HTML output: numeric headings top-to-bottom and separators between pages
+                    // Assemble structured HTML output: numeric headings top-to-bottom and separators
                     const assembled = pageResults.map(pr => {
                         const safeText = pr.text.trim().length ? pr.text : '[No extracted text]';
-                        return `<div class=\"mb-6\"><h3 style=\"color:#cffafe;font-weight:700;\">Page ${pr.page}</h3><pre style=\"white-space:pre-wrap;margin-top:6px;\">${escapeHtml(safeText)}</pre></div><hr style=\"border:none;border-top:1px dashed rgba(255,255,255,0.06);margin:12px 0;\">`;
-                    }).join('\n');
-
+                        // Use simple dark headings and light separators for the modern theme
+                        return `<div class="mb-4"><h3 class="text-lg font-bold text-gray-900 mb-1">Page ${pr.page}</h3><pre class="whitespace-pre-wrap text-gray-700 p-2 bg-gray-50 border border-gray-200 rounded-md">${escapeHtml(safeText)}</pre></div><div class="border-t border-gray-200 my-4"></div>`;
+                    }).join('');
+                    
                     structuredResults.innerHTML = assembled;
                     resultsContainer.classList.remove('hidden');
                     resultsContainer.classList.add('fade-in');
@@ -406,63 +407,74 @@
 
                 } catch (error) {
                     console.error('Error during per-page extraction flow:', error);
-                    showToast('Failed to extract pages. See console for details.', true);
+                    structuredResults.innerHTML = `<p class="text-red-500 font-bold">Extraction Failed: ${error.message}. Please check your API key or try a smaller file.</p>`;
+                    showToast('Failed to extract pages. Check console for API details.', true);
                 } finally {
+                    isProcessing = false;
                     loaderSelected.classList.add('hidden');
                     extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.remove('hidden');
-                    extractSelectedBtn.disabled = false;
+                    updateExtractButton(); // Re-enable if pages are still selected
                 }
             });
 
             // Helper: call Gemini (or any OCR LLM) for a single image and return extracted text
             async function callGeminiForSingleImage(base64Image, pageNum) {
                 const userApiKey = apiKeyInput.value.trim();
-                const apiKey = userApiKey || ""; // allow empty for local dev testing (but the request will fail on real API)
-
-                // This sample targets the Gemini-style endpoint used in your original code.
+                // If the user hasn't provided an API key, the Canvas environment will provide one at runtime.
+                // We use an empty string as a placeholder that will be filled automatically if needed.
+                const apiKey = userApiKey || ""; 
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
 
-                // Prompt: explicit instruction to only return the text content, nothing else.
                 const parts = [
-                    { text: `You are an expert OCR engine. Extract and return the text content from the provided JPEG image. Do not summarize, do not add commentary. Preserve line breaks and paragraphs as they appear.` },
+                    { text: `You are an expert OCR engine. Extract and return the text content from the provided JPEG image. Do not summarize, do not add commentary. Preserve line breaks and paragraphs as accurately as possible.` },
                     { inlineData: { mimeType: 'image/jpeg', data: base64Image } }
                 ];
 
                 const payload = { contents: [{ parts }] };
+                
+                // Simple retry mechanism for robustness
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        const resp = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
 
-                try {
-                    const resp = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
+                        if (!resp.ok) {
+                            let errText = await resp.text();
+                            try { 
+                                const j = JSON.parse(errText); 
+                                errText = j.error?.message || errText; 
+                            } catch(e) {}
+                            throw new Error(`API Error ${resp.status}: ${errText}`);
+                        }
 
-                    if (!resp.ok) {
-                        let errText = await resp.text();
-                        try { const j = JSON.parse(errText); errText = j.error?.message || errText; } catch(e) {}
-                        throw new Error(`API Error ${resp.status}: ${errText}`);
+                        const result = await resp.json();
+                        const candidate = result.candidates?.[0];
+                        if (candidate?.finishReason === 'SAFETY') throw new Error('Content blocked due to safety settings.');
+
+                        return candidate?.content?.parts?.[0]?.text || '';
+                    } catch (error) {
+                        if (attempt < 2) {
+                            // Wait for exponential backoff: 1s, 2s
+                            const delay = Math.pow(2, attempt) * 1000;
+                            await new Promise(r => setTimeout(r, delay));
+                        } else {
+                            throw error; // Re-throw final error
+                        }
                     }
-
-                    const result = await resp.json();
-                    const candidate = result.candidates?.[0];
-                    if (candidate?.finishReason === 'SAFETY') throw new Error('Content blocked due to safety settings.');
-
-                    const extractedText = candidate?.content?.parts?.[0]?.text || '';
-                    return extractedText;
-                } catch (error) {
-                    console.error(`Error calling Gemini for page ${pageNum}:`, error);
-                    // return a helpful message in the page output so user knows something went wrong for that page
-                    return `// ERROR extracting page ${pageNum} -- ${error.message}`;
                 }
             }
 
-            // Copy and download helpers use the structured HTML content but provide plain-text output when copying
+            // --- Utility Functions ---
+
             copyBtn.addEventListener('click', () => {
-                const textBlocks = Array.from(structuredResults.querySelectorAll('div')).map(d => {
+                const textBlocks = Array.from(structuredResults.querySelectorAll('div[class^="mb-"]')).map(d => {
                     const title = d.querySelector('h3')?.textContent || '';
                     const pre = d.querySelector('pre')?.textContent || '';
-                    return `${title}\n\n${pre}`;
-                }).join('\n\n' + '-'.repeat(40) + '\n\n');
+                    return `${title}\n${'-'.repeat(title.length)}\n${pre}`;
+                }).join('\n\n' + '-'.repeat(60) + '\n\n');
 
                 const tempTextArea = document.createElement('textarea');
                 tempTextArea.value = textBlocks;
@@ -479,11 +491,11 @@
             });
 
             downloadBtn.addEventListener('click', () => {
-                const textBlocks = Array.from(structuredResults.querySelectorAll('div')).map(d => {
+                const textBlocks = Array.from(structuredResults.querySelectorAll('div[class^="mb-"]')).map(d => {
                     const title = d.querySelector('h3')?.textContent || '';
                     const pre = d.querySelector('pre')?.textContent || '';
-                    return `${title}\n\n${pre}`;
-                }).join('\n\n' + '-'.repeat(40) + '\n\n');
+                    return `${title}\n${'-'.repeat(title.length)}\n${pre}`;
+                }).join('\n\n' + '-'.repeat(60) + '\n\n');
 
                 const blob = new Blob([textBlocks], { type: 'text/plain' });
                 const url = URL.createObjectURL(blob);
@@ -506,8 +518,11 @@
             }
 
             function showToast(message, isError = false) {
-                toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'} mr-2"></i> ${message}`;
-                toast.className = `fixed bottom-5 right-5 text-black py-2 px-5 rounded-lg opacity-0 translate-y-3 ${isError ? 'bg-red-500 neon-glow-magenta' : 'bg-cyan-500 neon-glow'}`;
+                const iconName = isError ? 'warning' : 'check_circle';
+                const bgColor = isError ? 'bg-red-500' : 'bg-primary';
+                
+                toast.innerHTML = `<span class="material-symbols-outlined mr-2 text-base">${iconName}</span> ${message}`;
+                toast.className = `fixed bottom-5 right-5 text-white py-2 px-5 rounded-lg shadow-lg opacity-0 translate-y-3 transition-all duration-300 ${bgColor}`;
                 
                 requestAnimationFrame(() => {
                     toast.classList.remove('opacity-0', 'translate-y-3');
