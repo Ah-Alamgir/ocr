@@ -115,9 +115,9 @@
             <div class="mb-6">
                 <label for="api-key" class="block text-cyan-400 text-sm font-bold mb-2 uppercase tracking-wider">API KEY (Optional)</label>
                 <div class="relative">
-                    <input type="text" id="api-key" name="gemini-api-key" autocomplete="on" placeholder="Paste your Gemini API key here" class="input-glow w-full bg-gray-900 border border-magenta-500 rounded-lg py-2 px-3 text-gray-200 transition-all duration-300">
+                    <input type="password" id="api-key" name="gemini-api-key" autocomplete="on" placeholder="Paste your Gemini API key here" class="input-glow w-full bg-gray-900 border border-magenta-500 rounded-lg py-2 px-3 text-gray-200 transition-all duration-300">
                     <button id="toggle-api-key" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-cyan-300">
-                        <i class="fas fa-eye-slash"></i>
+                        <i class="fas fa-eye"></i>
                     </button>
                 </div>
             </div>
@@ -165,13 +165,20 @@
         <div id="results-container" class="mt-8 container-glow rounded-2xl p-6 sm:p-8 hidden">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-2xl font-bold text-cyan-300 uppercase tracking-wider">Extracted Data</h2>
-                <button id="copy-btn" class="flex items-center gap-2 text-sm bg-magenta-500 hover:bg-magenta-400 text-white font-semibold py-2 px-4 rounded-lg neon-glow-magenta transition-colors">
-                    <i class="far fa-copy"></i>
-                    <span>Copy</span>
-                </button>
+                <div class="flex gap-2">
+                    <button id="copy-btn" class="flex items-center gap-2 text-sm bg-magenta-500 hover:bg-magenta-400 text-white font-semibold py-2 px-4 rounded-lg neon-glow-magenta transition-colors">
+                        <i class="far fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                    <button id="download-btn" class="flex items-center gap-2 text-sm bg-cyan-500 hover:bg-cyan-400 text-black font-semibold py-2 px-4 rounded-lg neon-glow transition-colors">
+                        <i class="fas fa-download"></i>
+                        <span>Download .txt</span>
+                    </button>
+                </div>
             </div>
             <div class="prose max-w-none bg-black bg-opacity-30 border border-cyan-800 rounded-lg p-4 h-96 overflow-y-auto">
-                <pre id="text-content" class="whitespace-pre-wrap break-words text-gray-300"></pre>
+                <!-- We will render a structured HTML result with page headings so each page is clearly separated and ordered -->
+                <div id="structured-results" class="text-gray-300 whitespace-pre-wrap"></div>
             </div>
         </div>
     </div>
@@ -190,9 +197,10 @@
             const pdfFileInput = document.getElementById('pdf-file');
             const previewBtn = document.getElementById('preview-btn');
             const fileNameDisplay = document.getElementById('file-name');
-            const textContentContainer = document.getElementById('text-content');
+            const structuredResults = document.getElementById('structured-results');
             const resultsContainer = document.getElementById('results-container');
             const copyBtn = document.getElementById('copy-btn');
+            const downloadBtn = document.getElementById('download-btn');
             const toast = document.getElementById('toast');
             const dropZone = document.getElementById('drop-zone');
             const loader = document.getElementById('loader');
@@ -269,7 +277,7 @@
 
                     for (let i = 1; i <= pdf.numPages; i++) {
                         const page = await pdf.getPage(i);
-                        const viewport = page.getViewport({ scale: 0.5 });
+                        const viewport = page.getViewport({ scale: 0.8 });
                         
                         const canvas = document.createElement('canvas');
                         const context = canvas.getContext('2d');
@@ -351,6 +359,11 @@
                 }
             });
 
+            /*
+             * NEW: Per-page OCR flow
+             * - Instead of sending all images as a single payload (which loses page boundaries), we call the OCR endpoint per selected page.
+             * - We then assemble the final structured result with a numeric heading for each page and a clear separator.
+             */
             extractSelectedBtn.addEventListener('click', async () => {
                 if (selectedPages.size === 0) {
                     showToast('Please select at least one page.', true);
@@ -359,31 +372,41 @@
                 loaderSelected.classList.remove('hidden');
                 extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.add('hidden');
                 extractSelectedBtn.disabled = true;
-                
+                structuredResults.innerHTML = '';
+
                 try {
-                    const parts = [
-                        { text: "You are an expert text extractor. For each of the following images (which are pages from a document), extract all text content. Combine the text from all pages into a single response, maintaining the order of the pages. Preserve paragraph breaks as best as possible. Do not summarize, interpret, or add any text that is not present in the original pages." },
-                    ];
-                    
                     const sortedPages = Array.from(selectedPages).sort((a,b) => a - b);
-                    
+                    const pageResults = [];
+
                     for (const pageNum of sortedPages) {
-                         const pageDiv = pagePreviewGrid.querySelector(`[data-page-num='${pageNum}']`);
-                         const canvas = pageDiv.querySelector('canvas');
-                         const base64Data = canvas.toDataURL('image/jpeg').split(',')[1];
-                         parts.push({
-                            inlineData: {
-                                mimeType: "image/jpeg",
-                                data: base64Data
-                            }
-                         });
+                        const pageDiv = pagePreviewGrid.querySelector(`[data-page-num='${pageNum}']`);
+                        const canvas = pageDiv.querySelector('canvas');
+                        const base64Data = canvas.toDataURL('image/jpeg').split(',')[1];
+
+                        // Call the OCR/LLM for this single page and get text back
+                        const pageText = await callGeminiForSingleImage(base64Data, pageNum);
+
+                        // Keep result even if empty to preserve ordering
+                        pageResults.push({ page: pageNum, text: pageText || '' });
+
+                        // small delay-friendly yield so UI doesn't lock up on some browsers
+                        await new Promise(r => setTimeout(r, 150));
                     }
-                    
-                    await callGeminiAPI(parts);
+
+                    // Build structured HTML output: numeric headings top-to-bottom and separators between pages
+                    const assembled = pageResults.map(pr => {
+                        const safeText = pr.text.trim().length ? pr.text : '[No extracted text]';
+                        return `<div class=\"mb-6\"><h3 style=\"color:#cffafe;font-weight:700;\">Page ${pr.page}</h3><pre style=\"white-space:pre-wrap;margin-top:6px;\">${escapeHtml(safeText)}</pre></div><hr style=\"border:none;border-top:1px dashed rgba(255,255,255,0.06);margin:12px 0;\">`;
+                    }).join('\n');
+
+                    structuredResults.innerHTML = assembled;
+                    resultsContainer.classList.remove('hidden');
+                    resultsContainer.classList.add('fade-in');
+                    resultsContainer.scrollIntoView({ behavior: 'smooth' });
 
                 } catch (error) {
-                    console.error('Error preparing data for API:', error);
-                    showToast('Failed to prepare selected pages for extraction.', true);
+                    console.error('Error during per-page extraction flow:', error);
+                    showToast('Failed to extract pages. See console for details.', true);
                 } finally {
                     loaderSelected.classList.add('hidden');
                     extractSelectedBtn.querySelector('#extract-selected-btn-text').classList.remove('hidden');
@@ -391,59 +414,58 @@
                 }
             });
 
-
-            async function callGeminiAPI(parts) {
+            // Helper: call Gemini (or any OCR LLM) for a single image and return extracted text
+            async function callGeminiForSingleImage(base64Image, pageNum) {
                 const userApiKey = apiKeyInput.value.trim();
-                const apiKey = userApiKey || "";
+                const apiKey = userApiKey || ""; // allow empty for local dev testing (but the request will fail on real API)
+
+                // This sample targets the Gemini-style endpoint used in your original code.
                 const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                // Prompt: explicit instruction to only return the text content, nothing else.
+                const parts = [
+                    { text: `You are an expert OCR engine. Extract and return the text content from the provided JPEG image. Do not summarize, do not add commentary. Preserve line breaks and paragraphs as they appear.` },
+                    { inlineData: { mimeType: 'image/jpeg', data: base64Image } }
+                ];
 
                 const payload = { contents: [{ parts }] };
 
                 try {
-                    const response = await fetch(apiUrl, {
+                    const resp = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
 
-                    if (!response.ok) {
-                        if (response.status === 401) throw new Error("API Error 401: Unauthorized. The API key is missing, invalid, or misconfigured.");
-                        let errorText = await response.text();
-                        try {
-                           const errorJson = JSON.parse(errorText);
-                           throw new Error(`API Error ${response.status}: ${errorJson.error?.message || errorText}`);
-                        } catch (e) {
-                           throw new Error(`API Error ${response.status}: ${errorText}`);
-                        }
+                    if (!resp.ok) {
+                        let errText = await resp.text();
+                        try { const j = JSON.parse(errText); errText = j.error?.message || errText; } catch(e) {}
+                        throw new Error(`API Error ${resp.status}: ${errText}`);
                     }
 
-                    const result = await response.json();
+                    const result = await resp.json();
                     const candidate = result.candidates?.[0];
-                    if (candidate?.finishReason === 'SAFETY') throw new Error("Content blocked due to safety settings.");
-                    const extractedText = candidate?.content?.parts?.[0]?.text;
+                    if (candidate?.finishReason === 'SAFETY') throw new Error('Content blocked due to safety settings.');
 
-                    if (extractedText) {
-                        textContentContainer.textContent = extractedText;
-                    } else {
-                        console.warn("Unexpected API response:", result);
-                        throw new Error("AI could not extract text. PDF may be image-based or protected.");
-                    }
-                    
-                    resultsContainer.classList.remove('hidden');
-                    resultsContainer.classList.add('fade-in');
-                    resultsContainer.scrollIntoView({ behavior: 'smooth' });
-
+                    const extractedText = candidate?.content?.parts?.[0]?.text || '';
+                    return extractedText;
                 } catch (error) {
-                    console.error('Error calling Gemini API:', error);
-                    textContentContainer.textContent = `// ERROR //\n${error.message}`;
-                    resultsContainer.classList.remove('hidden');
+                    console.error(`Error calling Gemini for page ${pageNum}:`, error);
+                    // return a helpful message in the page output so user knows something went wrong for that page
+                    return `// ERROR extracting page ${pageNum} -- ${error.message}`;
                 }
             }
-            
+
+            // Copy and download helpers use the structured HTML content but provide plain-text output when copying
             copyBtn.addEventListener('click', () => {
-                const textToCopy = textContentContainer.textContent;
+                const textBlocks = Array.from(structuredResults.querySelectorAll('div')).map(d => {
+                    const title = d.querySelector('h3')?.textContent || '';
+                    const pre = d.querySelector('pre')?.textContent || '';
+                    return `${title}\n\n${pre}`;
+                }).join('\n\n' + '-'.repeat(40) + '\n\n');
+
                 const tempTextArea = document.createElement('textarea');
-                tempTextArea.value = textToCopy;
+                tempTextArea.value = textBlocks;
                 document.body.appendChild(tempTextArea);
                 tempTextArea.select();
                 try {
@@ -455,6 +477,33 @@
                 }
                 document.body.removeChild(tempTextArea);
             });
+
+            downloadBtn.addEventListener('click', () => {
+                const textBlocks = Array.from(structuredResults.querySelectorAll('div')).map(d => {
+                    const title = d.querySelector('h3')?.textContent || '';
+                    const pre = d.querySelector('pre')?.textContent || '';
+                    return `${title}\n\n${pre}`;
+                }).join('\n\n' + '-'.repeat(40) + '\n\n');
+
+                const blob = new Blob([textBlocks], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (selectedFile?.name || 'extracted') + '.txt';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            });
+
+            function escapeHtml(unsafe) {
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\"/g, "&quot;")
+                    .replace(/\'/g, "&#039;");
+            }
 
             function showToast(message, isError = false) {
                 toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'} mr-2"></i> ${message}`;
@@ -474,4 +523,3 @@
     </script>
 </body>
 </html>
-
